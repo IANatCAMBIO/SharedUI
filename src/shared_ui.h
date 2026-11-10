@@ -219,6 +219,42 @@ void shared_ui_pick_path(SharedPickKind kind, NSString *message, NSString *promp
  */
 void shared_ui_place_lower_right(NSWindow *window, NSScreen *screen);
 
+/* ── Tag suggestions ────────────────────────────────────────────────────── */
+
+/*
+ * shared_ui_title_tag_matches — the failsafe's matcher: which existing tags
+ * a title suggests, for a note or task closed without a tag.  A tag
+ * matches by substring, in any case, either way round: its name (at least
+ * 3 characters) occurs in the title, or a word of the title (a run of
+ * letters, digits, '_' and '-', at least 4 characters) occurs in its name —
+ * "scotia" suggests the tag "scotiabank" and the reverse.
+ *
+ * Inputs:
+ *   title     — the title to match
+ *   tag_names — every existing tag's name, in the order to offer them
+ *
+ * Output: the matching names in that order, at most
+ * shared_look_tag_suggestions_max; empty for none.
+ */
+NSArray<NSString *> *shared_ui_title_tag_matches(NSString *title,
+                                                 NSArray<NSString *> *tag_names);
+
+/*
+ * shared_ui_offer_tags — recommend tags in a tool panel before an untagged
+ * note or task closes: each name a ticked checkbox, "Add Tags" and "Close
+ * Without Tags" below.  Returns at once.
+ *
+ * Inputs:
+ *   parent — the window to centre over; nil = the screen
+ *   names  — the tags offered, not empty
+ *   done   — called once on the main thread when answered: with the ticked
+ *            names for Add Tags, with an empty array for Close Without
+ *            Tags.  Not called when the panel is dismissed (Escape or the
+ *            close box), so the caller's window can stay open.
+ */
+void shared_ui_offer_tags(NSWindow *parent, NSArray<NSString *> *names,
+                          void (^done)(NSArray<NSString *> *chosen));
+
 /*
  * shared_ui_pane_item — a split-view item around a pane's view, for a
  * split view controller.

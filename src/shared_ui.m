@@ -316,6 +316,95 @@ shared_ui_place_lower_right(NSWindow *window, NSScreen *screen)
         MIN(NSMinY(area) + shared_look_screen_margin, NSMaxY(area) - size.height))];
 }
 
+/* ── Tag suggestions ────────────────────────────────────────────────────── */
+
+/* The shortest tag name offered by a name inside the title (a shorter one
+ * is inside nearly every title), and the shortest title word offered by a
+ * tag name containing it.                                                  */
+static const NSUInteger tag_match_min_name = 3;
+static const NSUInteger tag_match_min_word = 4;
+
+/*
+ * title_words — the distinct words of a case-folded title: runs of letters,
+ * digits, '_' and '-' at least tag_match_min_word long.
+ *
+ * Inputs:
+ *   folded — the title, case-folded
+ *
+ * Output: the words.
+ */
+static NSArray<NSString *> *
+title_words(NSString *folded)
+{
+    NSMutableCharacterSet *word_chars = [NSMutableCharacterSet alphanumericCharacterSet];
+    [word_chars addCharactersInString:@"_-"];
+    NSMutableOrderedSet<NSString *> *words = [NSMutableOrderedSet orderedSet];
+    for (NSString *piece in [folded componentsSeparatedByCharactersInSet:word_chars.invertedSet]) {
+        if (piece.length >= tag_match_min_word) [words addObject:piece];
+    }
+    return words.array;
+}
+
+/*
+ * shared_ui_title_tag_matches — see shared_ui.h.
+ */
+NSArray<NSString *> *
+shared_ui_title_tag_matches(NSString *title, NSArray<NSString *> *tag_names)
+{
+    NSString *folded = [title stringByFoldingWithOptions:NSCaseInsensitiveSearch locale:nil];
+    NSArray<NSString *> *words = title_words(folded);
+    NSMutableArray<NSString *> *found = [NSMutableArray array];
+
+    for (NSString *name in tag_names) {
+        if (found.count >= (NSUInteger)shared_look_tag_suggestions_max) break;
+        if (name.length < tag_match_min_name) continue;
+        NSString *name_folded = [name stringByFoldingWithOptions:NSCaseInsensitiveSearch locale:nil];
+        BOOL match = [folded containsString:name_folded];
+        for (NSString *word in words) {
+            if (match) break;
+            match = [name_folded containsString:word];
+        }
+        if (match) [found addObject:name];
+    }
+    return found;
+}
+
+/*
+ * shared_ui_offer_tags — see shared_ui.h.
+ */
+void
+shared_ui_offer_tags(NSWindow *parent, NSArray<NSString *> *names,
+                     void (^done)(NSArray<NSString *> *chosen))
+{
+    NSStackView *list = [NSStackView stackViewWithViews:@[]];
+    list.orientation = NSUserInterfaceLayoutOrientationVertical;
+    list.alignment   = NSLayoutAttributeLeading;
+    list.spacing     = 6;
+    NSMutableArray<NSButton *> *boxes = [NSMutableArray array];
+    for (NSString *name in names) {
+        NSButton *box = [NSButton checkboxWithTitle:[@"#" stringByAppendingString:name]
+                                             target:nil action:NULL];
+        box.state = NSControlStateValueOn;
+        [list addArrangedSubview:box];
+        [boxes addObject:box];
+    }
+
+    SharedToolPanel *panel = [SharedToolPanel
+        panel_with_title:@"Add Tags" headline:@"Tag this?"
+                subtitle:@"Its title matches these existing tags." symbol:@"tag"
+                 content:list
+                 buttons:@[@"Add Tags", @"Close Without Tags"] destructive:-1
+                 handler:^NSString *(NSInteger index) {
+        NSMutableArray<NSString *> *chosen = [NSMutableArray array];
+        for (NSUInteger i = 0; index == 0 && i < boxes.count; i++) {
+            if (boxes[i].state == NSControlStateValueOn) [chosen addObject:names[i]];
+        }
+        if (done) done(chosen);
+        return nil;
+    }];
+    [panel show_over:parent];
+}
+
 /*
  * shared_ui_pane_item — a split-view item around a view.
  * Inputs/output are documented in shared_ui.h.
