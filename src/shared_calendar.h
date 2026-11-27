@@ -87,6 +87,18 @@ SharedCalendarAccess shared_calendar_access(void);
 void shared_calendar_request_access(void (^done)(BOOL granted));
 
 /*
+ * shared_calendar_enabled — whether the switch is on (SHARED_CALENDAR_ENABLED),
+ * whatever the system allows: what Settings shows, and what the apps show
+ * or hide the calendar's controls by.  Never prompts.
+ *
+ * Inputs:
+ *   settings — the app's settings
+ *
+ * Output: YES when it is.
+ */
+BOOL shared_calendar_enabled(id<SharedCalendarSettings> settings);
+
+/*
  * shared_calendar_on — whether the calendar is in use: the switch is on
  * and access is granted.
  *

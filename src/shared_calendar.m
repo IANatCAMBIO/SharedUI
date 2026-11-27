@@ -51,13 +51,21 @@ shared_calendar_request_access(void (^done)(BOOL granted))
 }
 
 /*
+ * shared_calendar_enabled — see shared_calendar.h.
+ */
+BOOL
+shared_calendar_enabled(id<SharedCalendarSettings> settings)
+{
+    return [[settings calendar_setting:SHARED_CALENDAR_ENABLED] isEqualToString:@"1"];
+}
+
+/*
  * shared_calendar_on — see shared_calendar.h.
  */
 BOOL
 shared_calendar_on(id<SharedCalendarSettings> settings)
 {
-    return [[settings calendar_setting:SHARED_CALENDAR_ENABLED] isEqualToString:@"1"] &&
-           shared_calendar_access() == SharedCalendarAccessGranted;
+    return shared_calendar_enabled(settings) && shared_calendar_access() == SharedCalendarAccessGranted;
 }
 
 /*
@@ -280,7 +288,7 @@ rebuild
         @"your Google, iCloud or Exchange accounts (add them in Calendar → Settings → "
         @"Accounts). Notes and Tasks share these settings.", app], self.width)];
 
-    BOOL      on    = [[self.settings calendar_setting:SHARED_CALENDAR_ENABLED] isEqualToString:@"1"];
+    BOOL      on    = shared_calendar_enabled(self.settings);
     NSString *title = self.tasks ? @"Sync the day planner with Calendar"
                                  : @"Show Calendar events in the day planner";
     NSButton *box   = [NSButton checkboxWithTitle:title target:self action:@selector(toggled:)];
