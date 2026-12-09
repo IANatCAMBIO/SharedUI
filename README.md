@@ -1,3 +1,5 @@
+> **This repository has moved.** It is now part of [Hermit OS](https://github.com/IANatCAMBIO/hermit_os), in [`lib/shared_ui`](https://github.com/IANatCAMBIO/hermit_os/tree/main/lib/shared_ui). This copy is archived and no longer updated.
+
 # shared_ui — the interface Notes and Tasks share
 
 The two sister apps show the same elements built the same way: the tool
